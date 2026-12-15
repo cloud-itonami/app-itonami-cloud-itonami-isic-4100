@@ -1,0 +1,122 @@
+; Pure Kotoba S-form Companion Ontology for cloud-itonami/app-itonami-cloud-itonami-isic-4100
+; Conforms to kotoba/oac/v1 S-form (zero EDN reader tags, Data != Authority).
+; Primary executable OSDK SSOT: osdk/ontology.mts + osdk/runtime.mts
+
+(ontology cloud.itonami.communitybuildingconstruction.ontology
+  (:version 1)
+  (:schema-version "kotoba/oac/v1")
+  (:status :active-companion)
+  (:as-of "2026-12-15")
+  (:authority "cloud-itonami/app-itonami-cloud-itonami-isic-4100")
+  (:iri-base "https://itonami.cloud/ns/community-building-construction#")
+
+  (class :community-building-construction/ConstructionProject
+    (:extends [:kotoba/Resource])
+    (:implements [:community-building-construction/DomainGovernedArtifact])
+    (:primary-key :community-building-construction/entityId)
+    (:required [:community-building-construction/entityId :community-building-construction/projectName :community-building-construction/isicCode :community-building-construction/budgetAmount :community-building-construction/startDate :community-building-construction/endDate :community-building-construction/roboticsEnabled])
+    (:invariant "Every action on any construction object must pass through the :building-construction-governor keyword unique fleet-wide before execution.")
+    (:meaning "governor"))
+
+  (class :community-building-construction/PermitWorkflow
+    (:extends [:kotoba/Resource])
+    (:implements [:community-building-construction/DomainGovernedArtifact])
+    (:primary-key :community-building-construction/entityId)
+    (:required [:community-building-construction/entityId :community-building-construction/jurisdiction :community-building-construction/permitType :community-building-construction/submissionDate :community-building-construction/approvalDate :community-building-construction/isApproved])
+    (:invariant "No construction project may be activated unless the robotics premise (ADR-2607011000) is satisfied and roboticsEnabled is true.")
+    (:meaning "gate"))
+
+  (class :community-building-construction/TradeDispatch
+    (:extends [:kotoba/Resource])
+    (:implements [:community-building-construction/DomainGovernedArtifact])
+    (:primary-key :community-building-construction/entityId)
+    (:required [:community-building-construction/entityId :community-building-construction/tradeCategory :community-building-construction/dispatchDate :community-building-construction/estimatedHours :community-building-construction/costEstimate :community-building-construction/isActive])
+    (:invariant "Every registered construction project must declare at least one social impact category from [:housing-access :worker-safety :local-industry]")
+    (:meaning "social-impact"))
+
+  (class :community-building-construction/SafetyHazard
+    (:extends [:kotoba/Resource])
+    (:implements [:community-building-construction/DomainGovernedArtifact])
+    (:primary-key :community-building-construction/entityId)
+    (:required [:community-building-construction/entityId :community-building-construction/hazardType :community-building-construction/severityLevel :community-building-construction/detectedAt :community-building-construction/resolvedAt :community-building-construction/isResolved])
+    (:invariant "Building phases within a project must form a total order by sequenceOrder with no gaps or duplicates.")
+    (:meaning "structural"))
+
+  (class :community-building-construction/InspectionSchedule
+    (:extends [:kotoba/Resource])
+    (:implements [:community-building-construction/DomainGovernedArtifact])
+    (:primary-key :community-building-construction/entityId)
+    (:required [:community-building-construction/entityId :community-building-construction/inspectionType :community-building-construction/scheduledDate :community-building-construction/completedDate :community-building-construction/passed :community-building-construction/inspectorId])
+    (:invariant "No building phase may be marked complete unless its associated permit workflow has isApproved set to true.")
+    (:meaning "compliance"))
+
+  (class :community-building-construction/BuildingPhase
+    (:extends [:kotoba/Resource])
+    (:implements [:community-building-construction/DomainGovernedArtifact])
+    (:primary-key :community-building-construction/entityId)
+    (:required [:community-building-construction/entityId :community-building-construction/phaseName :community-building-construction/sequenceOrder :community-building-construction/startedAt :community-building-construction/completedAt :community-building-construction/isComplete])
+    (:invariant "Data != Authority; requires VALIDATE_ONLY before execution.")
+    (:meaning "A discrete construction phase within a building project, modeled after the phase.cljk module in the building domain."))
+
+  (relation :community-building-construction/projectPermits
+    (:from :community-building-construction/ConstructionProject)
+    (:to :community-building-construction/PermitWorkflow)
+    (:foreign-key :community-building-construction/entityId))
+
+  (relation :community-building-construction/projectPhases
+    (:from :community-building-construction/ConstructionProject)
+    (:to :community-building-construction/BuildingPhase)
+    (:foreign-key :community-building-construction/entityId))
+
+  (relation :community-building-construction/phaseTradeDispatches
+    (:from :community-building-construction/BuildingPhase)
+    (:to :community-building-construction/TradeDispatch)
+    (:foreign-key :community-building-construction/entityId))
+
+  (relation :community-building-construction/phaseSafetyHazards
+    (:from :community-building-construction/BuildingPhase)
+    (:to :community-building-construction/SafetyHazard)
+    (:foreign-key :community-building-construction/entityId))
+
+  (relation :community-building-construction/phaseInspections
+    (:from :community-building-construction/BuildingPhase)
+    (:to :community-building-construction/InspectionSchedule)
+    (:foreign-key :community-building-construction/entityId))
+
+  (action :community-building-construction/register-construction-project
+    (:target :community-building-construction/ConstructionProject)
+    (:execution-protocol :validate-only-then-execute)
+    (:authority :none-data-only)
+    (:meaning "Create a new construction project record under ISIC 4100 with budget, timeline, and robotics gate parameters."))
+
+  (action :community-building-construction/submit-permit-workflow
+    (:target :community-building-construction/PermitWorkflow)
+    (:execution-protocol :validate-only-then-execute)
+    (:authority :none-data-only)
+    (:meaning "Submit a jurisdiction-specific building code permit application for a construction project."))
+
+  (action :community-building-construction/dispatch-trade
+    (:target :community-building-construction/TradeDispatch)
+    (:execution-protocol :validate-only-then-execute)
+    (:authority :none-data-only)
+    (:meaning "Assign a trade to a building phase via the yoro-supply procurement shape for labor coordination."))
+
+  (action :community-building-construction/flag-safety-hazard
+    (:target :community-building-construction/SafetyHazard)
+    (:execution-protocol :validate-only-then-execute)
+    (:authority :none-data-only)
+    (:meaning "Record a newly detected safety hazard on a construction site with severity classification."))
+
+  (action :community-building-construction/schedule-inspection
+    (:target :community-building-construction/InspectionSchedule)
+    (:execution-protocol :validate-only-then-execute)
+    (:authority :none-data-only)
+    (:meaning "Create an inspection event for a building phase tied to permit compliance verification."))
+
+  (action :community-building-construction/complete-building-phase
+    (:target :community-building-construction/BuildingPhase)
+    (:execution-protocol :validate-only-then-execute)
+    (:authority :none-data-only)
+    (:meaning "Mark a construction phase as complete, triggering downstream inspection and permit closure workflows."))
+
+)
