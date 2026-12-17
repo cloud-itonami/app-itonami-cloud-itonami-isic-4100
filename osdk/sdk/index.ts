@@ -1,23 +1,16 @@
-export {
-  completeBuildingPhase,
-  dispatchTrade,
-  flagSafetyHazard,
-  registerConstructionProject,
-  scheduleInspection,
-  submitPermitWorkflow,
-} from './ontology/actions.js';
+export { confirmTaxonomyScheme, recordCrosswalkEdge, registerConceptNode } from './ontology/actions.js';
 export * as $Actions from './ontology/actions.js';
 export {} from './ontology/agents.js';
 export * as $Agents from './ontology/agents.js';
 export { DomainGovernedArtifact } from './ontology/interfaces.js';
 export * as $Interfaces from './ontology/interfaces.js';
 export {
-  BuildingPhase,
-  ConstructionProject,
-  InspectionSchedule,
-  PermitWorkflow,
-  SafetyHazard,
-  TradeDispatch,
+  RepositoryAnchor,
+  Isic4100ConceptNode,
+  Isic4100CrosswalkEdge,
+  Isic4100Receipt,
+  Isic4100SchemeEntry,
+  BunruiTaikeiScheme,
 } from './ontology/objects.js';
 export * as $Objects from './ontology/objects.js';
 export {} from './ontology/queries.js';
